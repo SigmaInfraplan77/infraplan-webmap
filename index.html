@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <title>InfraPlan Projects Map</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
-<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster/dist/MarkerCluster.css"/>
-<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster/dist/MarkerCluster.Default.css"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css"/>
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
 
@@ -502,8 +502,8 @@ select:hover, #resetBtn:hover { border-color:var(--acc); box-shadow: var(--shado
   <img class="modal-content" id="modal-img" onclick="event.stopPropagation()">
 </div>
 
-<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
-<script src="https://unpkg.com/leaflet.markercluster/dist/leaflet.markercluster.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <script>
 
 /* =====================================================================
@@ -695,14 +695,16 @@ function updateZoomBadge(){
 }
 updateZoomBadge();
 
-/* ── INDIA BOUNDARIES: Outer & with states ── */
-fetch(baseURL + 'data/India_border.geojson').then(function(r){return r.json();}).then(function(data){
-  L.geoJSON(data,{style:{color:'#000000',weight:0.8,opacity:1,fill:false}}).addTo(map);
-}).catch(function(){});
+/* ── Base URL for data and image assets ── */
+var baseURL = './';
 
-fetch(baseURL + 'data/India_States.geojson').then(function(r){return r.json();}).then(function(data){
-  L.geoJSON(data,{style:{color:'#000000',weight:0.0,opacity:0.8,fill:false}}).addTo(map);
-}).catch(function(){});
+/* ── INDIA BOUNDARIES: Outer boundary ── */
+fetch(baseURL + 'data/India_border.geojson').then(function(r){
+  if(!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}).then(function(data){
+  L.geoJSON(data,{style:{color:'#000000',weight:0.8,opacity:1,fill:false}}).addTo(map);
+}).catch(function(err){console.error('Failed to load India border:', err);});
 
 
 /* ── FONT AWESOME PROJECT ICONS — industry standard ── */
@@ -918,15 +920,13 @@ var DATA={},LAYER_OBJ={},COUNTRY_STATES={},layerChecked={};
 var currentView='map',currentSort='layer',searchQuery='',groupOpenState={};
 LAYERS.forEach(function(l){layerChecked[l.id]=true;});
 
-/* ── Get base URL for GitHub Pages ── */
-var baseURL = window.location.pathname.includes('github.io') 
-  ? 'https://raw.githubusercontent.com/paperkarft/infraplan-webmap/main/' 
-  : './';
-
 /* ── LOAD DATA ── */
 Promise.all(LAYERS.map(function(l){
   var url = baseURL + l.file;
-  return fetch(url).then(function(r){return r.json();});
+  return fetch(url).then(function(r){
+    if(!r.ok) throw new Error('HTTP ' + r.status + ' loading ' + url);
+    return r.json();
+  });
 }))
   .then(function(results){
     results.forEach(function(data,i){DATA[LAYERS[i].id]=data;});
